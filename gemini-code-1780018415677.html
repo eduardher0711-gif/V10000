@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Control de Vencidos - Sistema de Gestión</title>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <style>
+        :root {
+            --primary-color: #0056b3;
+            --secondary-color: #28a745;
+            --dark-color: #333;
+            --light-color: #f8f9fa;
+            --border-color: #dee2e6;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #eef2f7;
+            margin: 0;
+            padding: 0;
+            color: var(--dark-color);
+        }
+
+        /* Login Screen */
+        #login-container {
+            width: 100%;
+            max-width: 400px;
+            margin: 100px auto;
+            background: #fff;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        /* Dashboard Layout */
+        #dashboard {
+            display: none;
+        }
+
+        header {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .container {
+            max-width: 1550px;
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 2.5fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 992px) {
+            .grid { grid-template-columns: 1fr; }
+        }
+
+        .card {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+        }
+
+        h2 {
+            margin-top: 0;
+            color: var(--primary-color);
+            border-bottom: 2px solid var(--light-color);
+            padding-bottom: 10px;
+        }
+
+        /* Form & Inputs */
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+
+        button {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            width: 100%;
+        }
+
+        button:hover { opacity: 0.9; }
+        .btn-secondary { background-color: #6c757d; width: auto; }
+        .btn-success { background-color: var(--secondary-color); }
+        .btn-excel { background-color: #107c41; color: white; margin-bottom: 15px; width: 100%; font-size: 1.05em; padding: 12px; }
+        .btn-backup { background-color: #7030a0; color: white; margin-bottom: 10px; }
+        .btn-sharepoint { background-color: #0078d4; color: white; display: inline-block; text-align: center; text-decoration: none; padding: 10px 15px; border-radius: 4px; font-weight: bold; width: 100%; box-sizing: border-box; margin-top: 5px;}
+        
+        /* Botones de acción */
+        .btn-action { padding: 5px 10px; font-size: 0.85em; width: auto; font-weight: bold; margin-right: 4px; border-radius: 4px; }
+        
+        /* Botón dinámico tipo Badge para permisos con un solo botón */
+        .btn-role-toggle { border: 1px solid transparent; cursor: pointer; display: inline-block; padding: 5px 12px; font-size: 0.85em; font-weight: bold; border-radius: 4px; text-align: center; width: 85px; }
+        .btn-role-admin { background-color: #e3f2fd; color: #0d47a1; border-color: #bbdefb; }
+        .btn-role-admin:hover { background-color: #d0e8fd; }
+        .btn-role-user { background-color: #e8f5e9; color: #1b5e20; border-color: #c8e6c9; }
+        .btn-role-user:hover { background-color: #dcedd5; }
+
+        .btn-password { background-color: #ffc107; color: #212529; }
+        .btn-password:hover { background-color: #e0a800; }
+        .btn-delete-item { background-color: #dc3545; color: white; padding: 4px 8px; font-size: 0.85em; width: auto; font-weight: bold; border-radius: 4px; border: none; }
+        .btn-delete-item:hover { background-color: #c82333; }
+
+        /* Filtros del Admin */
+        .filter-box {
+            background-color: #f8f9fa;
+            border: 1px solid var(--border-color);
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+
+        @media (max-width: 576px) {
+            .filter-box { grid-template-columns: 1fr; }
+        }
+
+        /* Tables */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+            vertical-align: middle;
+        }
+
+        th {
+            background-color: var(--light-color);
+            color: var(--dark-color);
+        }
+
+        .badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.85em;
+            font-weight: bold;
+            display: inline-block;
+        }
+        .badge-date { background-color: #fff3cd; color: #856404; font-size: 1em; padding: 8px 12px; border: 1px solid #ffeeba; }
+        .badge-sucursal { background-color: #e2f0d9; color: #385723; }
+        .badge-venta { background-color: #e1f5fe; color: #0288d1; border: 1px solid #b3e5fc; }
+        
+        .clickable-product {
+            color: #0056b3;
+            cursor: pointer;
+            text-decoration: underline dashed 1px;
+        }
+        .clickable-product:hover {
+            color: #003d82;
+            background-color: #f0f4f8;
+        }
+
+        #admin-panel {
+            display: none;
+        }
+
+        /* VENTANA MODAL */
+        .modal {
+            display: none; 
+            position: fixed; 
+            z-index: 1000; 
+            left: 0;
+            top: 0;
+            width: 100%; 
+            height: 100%; 
+            overflow: auto; 
+            background-color: rgba(0,0,0,0.5); 
+            animation: fadeIn 0.3s;
+        }
+
+        .modal-content {
+            background-color: #fff;
+            margin: 10% auto; 
+            padding: 25px;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 550px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            position: relative;
+        }
+
+        .modal-content h2 { margin-bottom: 15px; }
+
+        .close-modal {
+            color: #aaa;
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .close-modal:hover { color: #333; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="top10-modal" class="modal">
+        <div class="modal-content">
+            <span class="close-modal" onclick="cerrarModal()">&times;</span>
+            <h2 id="modal-producto-titulo" style="color: #0056b3; font-size: 1.4em; border-bottom: 2px solid #eef2f7; margin-bottom: 15px; padding-bottom: 5px;">Top 10 Farmacias con Mayor Venta</h2>
+            <p id="modal-producto-sub" style="font-style: italic; color: #555; font-size: 0.95em;"></p>
+            <div style="max-height: 350px; overflow-y: auto;">
+                <table id="modal-top10-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 20%; text-align: center;">Puesto</th>
+                            <th>Sucursal</th>
+                            <th style="text-align: right;">Cantidad Vendida</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+            <button onclick="cerrarModal()" style="margin-top: 15px; background-color: #6c757d;">Cerrar Ventana</button>
+        </div>
+    </div>
+
+    <div id="login-container">
+        <h2 style="text-align: center;">Control de Vencidos</h2>
+        <div class="form-group">
+            <label for="login-user">Usuario:</label>
+            <input type="text" id="login-user" placeholder="Ingrese usuario">
+        </div>
+        <div class="form-group">
+            <label for="login-pass">Contraseña:</label>
+            <input type="password" id="login-pass" placeholder="Ingrese contraseña">
+        </div>
+        <button onclick="login()">Iniciar Sesión</button>
+        <p id="login-error" style="color: red; text-align: center; margin-top: 10px; font-size: 0.9em;"></p>
+    </div>
+
+    <div id="dashboard">
+        <header>
+            <div>
+                <h1 style="margin: 0; font-size: 24px;">Sistema de Control de Vencidos</h1>
+                <small>Usuario actual: <span id="current-user-display" style="font-weight: bold;"></span> (<span id="current-role-display"></span>)</small>
+            </div>
+            <button class="btn-secondary" onclick="logout()">Cerrar Sesión</button>
+        </header>
+
+        <div class="container">
+            <div class="grid">
+                
+                <div>
+                    <div class="card">
+                        <h2>Registrar Producto</h2>
+                        <form id="vencidos-form" onsubmit="guardarProducto(event)">
+                            <div class="form-group">
+                                <label for="prod-sucursal">Sucursal:</label>
+                                <input type="text" id="prod-sucursal" list="sucursales-list" required placeholder="Escriba para buscar sucursal (FA01 - FA118)...">
+                                <datalist id="sucursales-list"></datalist>
+                            </div>
+                            <div class="form-group">
+                                <label for="prod-name">Producto:</label>
+                                <input type="text" id="prod-name" list="productos-list" required placeholder="Escriba para buscar o elija de la lista...">
+                                <datalist id="productos-list"></datalist>
+                                <small id="total-products-msg" style="color: #666; font-style: italic; display:block; margin-top: 3px;"></small>
+                            </div>
+                            <div class="form-group">
+                                <label for="prod-lab">Proveedor / Viñeta:</label>
+                                <select id="prod-lab" required>
+                                    <option value="">-- Seleccione Proveedor / Viñeta --</option>
+                                    <option value="Leterago">Leterago</option>
+                                    <option value="Inpomo">Inpomo</option>
+                                    <option value="Proconsumo">Proconsumo</option>
+                                    <option value="Dromeinter">Dromeinter</option>
+                                    <option value="Andifar">Andifar</option>
+                                    <option value="Siman">Siman</option>
+                                    <option value="Higeafarma">Higeafarma</option>
+                                    <option value="Medilab">Medilab</option>
+                                    <option value="ECSA">ECSA</option>
+                                    <option value="Unipharm">Unipharm</option>
+                                    <option value="DINSULA">DINSULA</option>
+                                    <option value="Pharmaetica">Pharmaetica</option>
+                                    <option value="AldoUnion">AldoUnion</option>
+                                    <option value="DrogUniversal">DrogUniversal</option>
+                                    <option value="DrogHasther">DrogHasther</option>
+                                    <option value="Drorisa">Drorisa</option>
+                                    <option value="Calox">Calox</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="prod-qty">Cantidad Vencida:</label>
+                                <input type="number" id="prod-qty" min="1" required placeholder="0">
+                            </div>
+                            <div class="form-group">
+                                <label for="prod-date">Fecha de Vencimiento:</label>
+                                <input type="date" id="prod-date" required>
+                            </div>
+                            <button type="submit" class="btn-success">Agregar al Reporte</button>
+                        </form>
+                    </div>
+
+                    <div id="admin-panel" class="card">
+                        <h2>Carga Masiva de Reporte Ventas (.xlsx)</h2>
+                        <div style="background-color: #eaf2f8; padding: 12px; border-radius: 6px; margin-bottom: 20px; border: 1px dashed #2980b9;">
+                            <small style="display: block; margin-bottom: 8px; color: #2c3e50;">
+                                Exclusivo Admin. Sube el archivo <strong>Venta Produtos.xlsx</strong> para actualizar las estadísticas de venta.
+                            </small>
+                            <input type="file" id="ventas-file-input" accept=".xlsx, .xls" style="padding:5px; font-size:0.9em; background: white; border: 1px solid #bdc3c7; width:100%; border-radius:4px;">
+                            <small id="ventas-status-msg" style="color: #27ae60; font-weight: bold; display:block; margin-top: 5px;"></small>
+                        </div>
+
+                        <h2>Enlaces en Línea (SharePoint)</h2>
+                        <div style="margin-bottom: 20px;">
+                            <a href="https://farmavalue-my.sharepoint.com/personal/eduard_hernandez_farmavalue_com/Documents/HTML/" target="_blank" class="btn-sharepoint">📁 Abrir Carpeta en SharePoint</a>
+                        </div>
+
+                        <h2>Copia de Seguridad (Backup)</h2>
+                        <div style="background-color: #f8f0fc; padding: 12px; border-radius: 6px; margin-bottom: 20px; border: 1px dashed #b8860b;">
+                            <button onclick="generarBackupSistema()" class="btn-backup">🔒 Generar Backup del Sistema (.json)</button>
+                            <small style="display: block; margin-top: 5px; margin-bottom: 8px; color: #555;">
+                                Descarga el archivo de seguridad y súbelo a SharePoint.
+                            </small>
+                            <hr style="border: 0; border-top: 1px solid #dee2e6; margin: 10px 0;">
+                            <label for="backup-file-input" style="font-size:0.85em; font-weight: bold; color: #7030a0;">Restaurar desde un Backup (.json):</label>
+                            <input type="file" id="backup-file-input" accept=".json" style="padding:5px; font-size:0.9em; background: white;">
+                        </div>
+
+                        <h2>Cargar Catálogo Oficial (.xlsx)</h2>
+                        <div style="background-color: #f1f3f5; padding: 12px; border-radius: 6px; margin-bottom: 20px; border: 1px dashed #ced4da;">
+                            <input type="file" id="excel-file-input" accept=".xlsx, .xls" style="padding:5px; font-size:0.9em;">
+                        </div>
+
+                        <h2>Gestión de Usuarios</h2>
+                        <form id="user-form" onsubmit="crearUsuario(event)">
+                            <div class="form-group">
+                                <label for="new-username">Nuevo Usuario:</label>
+                                <input type="text" id="new-username" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="new-password">Contraseña:</label>
+                                <input type="password" id="new-password" required placeholder="Asigne una contraseña">
+                            </div>
+                            <div class="form-group">
+                                <label for="new-role">Rol Inicial:</label>
+                                <select id="new-role" required>
+                                    <option value="User">Usuario Normal</option>
+                                    <option value="Admin">Administrador</option>
+                                </select>
+                            </div>
+                            <button type="submit">Creamos Usuario</button>
+                        </form>
+
+                        <h3 style="margin-top: 25px; font-size: 1.1em;">Usuarios Registrados y Permisos</h3>
+                        <p style="color:#666; font-size:0.82em; margin-top:-5px; margin-bottom:10px;">💡 Clic en el botón del rol (User/Admin) para cambiar los permisos al instante.</p>
+                        <div style="overflow-x: auto;">
+                            <table id="users-table">
+                                <thead>
+                                    <tr>
+                                        <th>Usuario</th>
+                                        <th style="text-align: center; width: 110px;">Permisos</th>
+                                        <th style="text-align: right;">Acciones de Cuenta</th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <div id="admin-export-section" style="display: none;">
+                        <button onclick="exportarAReporteExcelAvanzado()" class="btn-excel">📊 Exportar Plan Comercial con Filas Agrupadas (.xls)</button>
+                    </div>
+
+                    <div class="card">
+                        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--light-color); padding-bottom: 10px; margin-bottom: 15px; flex-wrap: wrap; gap: 10px;">
+                            <div>
+                                <h2 id="reporte-titulo" style="margin: 0; border: none; padding: 0;">Reporte de Próximos Vencidos</h2>
+                            </div>
+                            <div>
+                                <span class="badge badge-date">📅 Fecha de Hoy: <strong id="fecha-actual-header"></strong></span>
+                            </div>
+                        </div>
+
+                        <div id="admin-filters-container" style="display: none;">
+                            <div class="filter-box">
+                                <div class="form-group" style="margin-bottom: 0;">
+                                    <label for="filter-sucursal" style="font-size: 0.9em;">Filtrar por Sucursal:</label>
+                                    <select id="filter-sucursal" onchange="actualizarTablaReporte()">
+                                        <option value="">-- Todas las Sucursales --</option>
+                                    </select>
+                                </div>
+                                <div class="form-group" style="margin-bottom: 0;">
+                                    <label for="filter-mes-registro" style="font-size: 0.9em;">Filtrar por Mes Registro:</label>
+                                    <select id="filter-mes-registro" onchange="actualizarTablaReporte()">
+                                        <option value="">-- Todos los Meses --</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <p id="tip-modal-msg" style="color:#555; font-size:0.88em; margin-bottom:10px;"><strong style="color:var(--primary-color);">💡 Tip:</strong> Toca el nombre de cualquier producto para ver qué farmacias lo venden más.</p>
+
+                        <div style="overflow-x: auto;">
+                            <table id="reporte-table">
+                                <thead>
+                                    <tr>
+                                        <th>Sucursal</th>
+                                        <th>Producto</th>
+                                        <th>Proveedor / Viñeta</th>
+                                        <th>Cant. Vencida</th>
+                                        <th>Venta Sucursal</th>
+                                        <th>Mes Venc.</th>
+                                        <th>Año Venc.</th>
+                                        <th>Fecha Venc.</th>
+                                        <th>Registrado Por</th>
+                                        <th>Registrado El</th>
+                                        <th>Mes Registro</th>
+                                        <th id="th-acciones-reporte" style="display: none;">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let listadoProductos = ["Amoxicilina 500mg", "Ibuprofeno 400mg", "Acetaminofén 500mg", "Paracetamol 1g"];
+        let mapaTop10Ventas = {}; 
+        let usuarioActual = null;
+
+        function desplegarFechaActual() {
+            const hoy = new Date();
+            document.getElementById('fecha-actual-header').innerText = hoy.toLocaleDateString('es-HN', {
+                year: 'numeric', month: '2-digit', day: '2-digit'
+            });
+        }
+        desplegarFechaActual();
+
+        function generarListadoSucursales() {
+            const datalistSuc = document.getElementById('sucursales-list');
+            datalistSuc.innerHTML = '';
+            for (let i = 1; i <= 118; i++) {
+                let codigo = "FA" + i.toString().padStart(2, '0');
+                const option = document.createElement('option');
+                option.value = codigo;
+                datalistSuc.appendChild(option);
+            }
+        }
+        generarListadoSucursales();
+
+        function actualizarDatalistEnPantalla() {
+            const datalist = document.getElementById('productos-list');
+            datalist.innerHTML = '';
+            listadoProductos.forEach(producto => {
+                const option = document.createElement('option');
+                option.value = producto;
+                datalist.appendChild(option);
+            });
+            document.getElementById('total-products-msg').innerText = `Catálogo actual: ${listadoProductos.length} productos listos.`;
+        }
+
+        if (localStorage.getItem('mapa_top10_ventas')) {
+            mapaTop10Ventas = JSON.parse(localStorage.getItem('mapa_top10_ventas'));
+            actualizarMensajeEstadoVentas();
+        }
+
+        function actualizarMensajeEstadoVentas() {
+            const numProds = Object.keys(mapaTop10Ventas).length;
+            const msgEl = document.getElementById('ventas-status-msg');
+            if (msgEl) {
+                msgEl.innerText = numProds > 0 ? `✓ Base de datos analítica activa: ${numProds} productos mapeados.` : "Sin datos de venta masiva cargados.";
+            }
+        }
+
+        // Carga masiva de Ventas
+        document.getElementById('ventas-file-input').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                try {
+                    const data = new Uint8Array(evt.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const firstSheetName = workbook.SheetNames[0];
+                    const worksheet = workbook.Sheets[firstSheetName];
+                    const registros = XLSX.utils.sheet_to_json(worksheet);
+                    
+                    if(registros.length === 0 || !('Sucursal' in registros[0]) || !('Producto' in registros[0]) || !('Cantidad' in registros[0])) {
+                        alert("Estructura inválida. Columnas requeridas: 'Sucursal', 'Producto' y 'Cantidad'.");
+                        return;
+                    }
+
+                    let agrupado = {};
+                    registros.forEach(reg => {
+                        let prod = reg.Producto ? reg.Producto.toString().trim() : "";
+                        let suc = reg.Sucursal ? reg.Sucursal.toString().trim().toUpperCase() : "";
+                        let cant = reg.Cantidad ? parseInt(reg.Cantidad) : 0;
+
+                        if (prod !== "" && suc !== "" && !isNaN(cant)) {
+                            if (!agrupado[prod]) agrupado[prod] = {};
+                            if (!agrupado[prod][suc]) agrupado[prod][suc] = 0;
+                            agrupado[prod][suc] += cant;
+                        }
+                    });
+
+                    let mapaFinal = {};
+                    for (let prod in agrupado) {
+                        let sucursalesArreglo = [];
+                        for (let suc in agrupado[prod]) {
+                            sucursalesArreglo.push({ sucursal: suc, cantidad: agrupado[prod][suc] });
+                        }
+                        sucursalesArreglo.sort((a, b) => b.cantidad - a.cantidad);
+                        mapaFinal[prod] = sucursalesArreglo;
+                    }
+
+                    mapaTop10Ventas = mapaFinal;
+                    localStorage.setItem('mapa_top10_ventas', JSON.stringify(mapaTop10Ventas));
+                    actualizarMensajeEstadoVentas();
+                    actualizarTablaReporte();
+                    alert(`¡Carga masiva completada! Ventas vinculadas para ${Object.keys(mapaFinal).length} productos.`);
+                } catch (error) {
+                    alert("Error crítico al leer el archivo de ventas.");
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        });
+
+        // Cargar Catálogo Oficial
+        document.getElementById('excel-file-input').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                try {
+                    const data = new Uint8Array(evt.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+                    const rows = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+                    
+                    let productosExtraidos = [];
+                    rows.forEach(row => {
+                        if (row && row[0]) { 
+                            let nombreProd = row[0].toString().trim();
+                            if (nombreProd.toLowerCase() !== 'producto' && nombreProd.toLowerCase() !== 'nombre' && nombreProd !== "") {
+                                productosExtraidos.push(nombreProd);
+                            }
+                        }
+                    });
+
+                    if(productosExtraidos.length > 0) {
+                        listadoProductos = productosExtraidos;
+                        localStorage.setItem('catalogo_excel_vencidos', JSON.stringify(listadoProductos));
+                        actualizarDatalistEnPantalla();
+                        alert(`¡Éxito! Se cargaron ${productosExtraidos.length} productos.`);
+                    }
+                } catch (error) {
+                    alert("Error al leer el archivo.");
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        });
+
+        // Restaurar Backup
+        document.getElementById('backup-file-input').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                try {
+                    const datosRestaurados = JSON.parse(evt.target.result);
+                    if (datosRestaurados.vencidos && datosRestaurados.usuarios && datosRestaurados.catalogo) {
+                        if (confirm("¿Estás seguro de restaurar este backup?")) {
+                            localStorage.setItem('vencidos', JSON.stringify(datosRestaurados.vencidos));
+                            localStorage.setItem('usuarios', JSON.stringify(datosRestaurados.usuarios));
+                            localStorage.setItem('catalogo_excel_vencidos', JSON.stringify(datosRestaurados.catalogo));
+                            if (datosRestaurados.mapaTop10Ventas) {
+                                localStorage.setItem('mapa_top10_ventas', JSON.stringify(datosRestaurados.mapaTop10Ventas));
+                                mapaTop10Ventas = datosRestaurados.mapaTop10Ventas;
+                            }
+                            listadoProductos = datosRestaurados.catalogo;
+                            actualizarDatalistEnPantalla();
+                            actualizarTablaUsuarios();
+                            actualizarTablaReporte();
+                            actualizarMensajeEstadoVentas();
+                            alert("¡Copia de seguridad restaurada con éxito total!");
+                        }
+                    }
+                } catch (err) {
+                    alert("Error al procesar el archivo.");
+                }
+            };
+            reader.readAsText(file);
+        });
+
+        if (localStorage.getItem('catalogo_excel_vencidos')) {
+            listadoProductos = JSON.parse(localStorage.getItem('catalogo_excel_vencidos'));
+        }
+        actualizarDatalistEnPantalla();
+
+        // Inicialización de Usuarios por defecto
+        if (!localStorage.getItem('usuarios')) {
+            const usuariosIniciales = [
+                { usuario: 'admin', contrasena: 'admin123', rol: 'Admin' },
+                { usuario: 'empleado', contrasena: '123', rol: 'User' }
+            ];
+            localStorage.setItem('usuarios', JSON.stringify(usuariosIniciales));
+        }
+        if (!localStorage.getItem('vencidos')) localStorage.setItem('vencidos', JSON.stringify([]));
+
+        function login() {
+            const userIn = document.getElementById('login-user').value.trim();
+            const passIn = document.getElementById('login-pass').value;
+            const errorDiv = document.getElementById('login-error');
+
+            const usuarios = JSON.parse(localStorage.getItem('usuarios'));
+            const cuenta = usuarios.find(u => u.usuario.toLowerCase() === userIn.toLowerCase() && u.contrasena === passIn);
+
+            if (cuenta) {
+                usuarioActual = cuenta;
+                errorDiv.innerText = '';
+                document.getElementById('login-container').style.display = 'none';
+                document.getElementById('dashboard').style.display = 'block';
+                document.getElementById('current-user-display').innerText = cuenta.usuario;
+                document.getElementById('current-role-display').innerText = cuenta.rol;
+
+                if (cuenta.rol === 'Admin') {
+                    document.getElementById('admin-panel').style.display = 'block';
+                    document.getElementById('admin-export-section').style.display = 'block';
+                    document.getElementById('admin-filters-container').style.display = 'block';
+                    document.getElementById('th-acciones-reporte').style.display = 'table-cell';
+                    document.getElementById('tip-modal-msg').style.display = 'block';
+                    actualizarTablaUsuarios();
+                } else {
+                    document.getElementById('admin-panel').style.display = 'none';
+                    document.getElementById('admin-export-section').style.display = 'none';
+                    document.getElementById('admin-filters-container').style.display = 'none';
+                    document.getElementById('th-acciones-reporte').style.display = 'none';
+                    document.getElementById('tip-modal-msg').style.display = 'none';
+                }
+                actualizarTablaReporte();
+            } else {
+                errorDiv.innerText = 'Usuario o contraseña incorrectos.';
+            }
+        }
+
+        function logout() {
+            usuarioActual = null;
+            document.getElementById('dashboard').style.display = 'none';
+            document.getElementById('login-container').style.display = 'block';
+        }
+
+        function guardarProducto(e) {
+            e.preventDefault();
+            const sucursal = document.getElementById('prod-sucursal').value.trim().toUpperCase();
+            const producto = document.getElementById('prod-name').value;
+            const laboratorio = document.getElementById('prod-lab').value;
+            const cantidad = document.getElementById('prod-qty').value;
+            const fecha = document.getElementById('prod-date').value;
+
+            const fechaObj = new Date(fecha + 'T00:00:00');
+            const nombreMesVenc = fechaObj.toLocaleString('es-HN', { month: 'long' });
+            const mesFormateado = nombreMesVenc.charAt(0).toUpperCase() + nombreMesVenc.slice(1);
+            const anioFormateado = fechaObj.getFullYear();
+            
+            const hoy = new Date();
+            const fechaRegistroTexto = hoy.toLocaleDateString('es-HN', { year: 'numeric', month: '2-digit', day: '2-digit' });
+            
+            const nombreMesReg = hoy.toLocaleString('es-HN', { month: 'long' });
+            const mesRegistroTexto = nombreMesReg.charAt(0).toUpperCase() + nombreMesReg.slice(1);
+
+            const listaVencidos = JSON.parse(localStorage.getItem('vencidos'));
+            listaVencidos.push({
+                id: Date.now(), sucursal, producto, laboratorio, cantidad, fecha,
+                mes: mesFormateado, anio: anioFormateado, fechaRegistro: fechaRegistroTexto, 
+                mesRegistro: mesRegistroTexto, usuario: usuarioActual.usuario
+            });
+
+            localStorage.setItem('vencidos', JSON.stringify(listaVencidos));
+            document.getElementById('vencidos-form').reset();
+            actualizarTablaReporte();
+        }
+
+        function poblarSelectoresFiltros(listaVencidos) {
+            const selectMes = document.getElementById('filter-mes-registro');
+            const selectSucursal = document.getElementById('filter-sucursal');
+            
+            if (!selectMes || !selectSucursal) return;
+            
+            const valorMesPrevio = selectMes.value;
+            const valorSucPrevio = selectSucursal.value;
+            
+            selectMes.innerHTML = '<option value="">-- Todos los Meses --</option>';
+            selectSucursal.innerHTML = '<option value="">-- Todas las Sucursales --</option>';
+            
+            let mesesUnicos = new Set();
+            let sucursalesUnicas = new Set();
+            
+            listaVencidos.forEach(item => {
+                if (item.mesRegistro) mesesUnicos.add(item.mesRegistro);
+                if (item.sucursal) sucursalesUnicas.add(item.sucursal.toUpperCase());
+            });
+            
+            Array.from(mesesUnicos).sort().forEach(mes => {
+                const option = document.createElement('option');
+                option.value = mes;
+                option.innerText = mes;
+                selectMes.appendChild(option);
+            });
+            
+            Array.from(sucursalesUnicas).sort().forEach(suc => {
+                const option = document.createElement('option');
+                option.value = suc;
+                option.innerText = suc;
+                selectSucursal.appendChild(option);
+            });
+            
+            selectMes.value = valorMesPrevio;
+            selectSucursal.value = valorSucPrevio;
+        }
+
+        function actualizarTablaReporte() {
+            let listaVencidos = JSON.parse(localStorage.getItem('vencidos')) || [];
+            
+            // RESTRICCIÓN SOLICITADA: El usuario con rol normal ('User') únicamente ve sus propios productos cargados
+            if (usuarioActual) {
+                if (usuarioActual.rol === 'Admin') {
+                    const filtroSucursal = document.getElementById('filter-sucursal').value;
+                    const filtroMesRegistro = document.getElementById('filter-mes-registro').value;
+
+                    if (filtroSucursal !== "") {
+                        listaVencidos = listaVencidos.filter(item => item.sucursal && item.sucursal.toUpperCase() === filtroSucursal.toUpperCase());
+                    }
+                    if (filtroMesRegistro !== "") {
+                        listaVencidos = listaVencidos.filter(item => item.mesRegistro && item.mesRegistro === filtroMesRegistro);
+                    }
+                } else {
+                    listaVencidos = listaVencidos.filter(item => item.usuario && item.usuario.toLowerCase() === usuarioActual.usuario.toLowerCase());
+                }
+            }
+
+            poblarSelectoresFiltros(listaVencidos);
+
+            const tbody = document.querySelector('#reporte-table tbody');
+            tbody.innerHTML = '';
+
+            listaVencidos.sort((a, b) => new Date(a.fecha) - new Date(b.fecha));
+
+            listaVencidos.forEach(item => {
+                const tr = document.createElement('tr');
+                
+                let celdaAcciones = '';
+                if (usuarioActual && usuarioActual.rol === 'Admin') {
+                    celdaAcciones = `<td><button class="btn-delete-item" onclick='eliminarRegistroVencido(${item.id})'>Eliminar</button></td>`;
+                }
+
+                const productoEscapado = item.producto.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+                
+                let productoHTML = usuarioActual && usuarioActual.rol === 'Admin'
+                    ? `<strong class="clickable-product" onclick="verTop10Ventas('${productoEscapado}')">${item.producto}</strong>`
+                    : `<strong>${item.producto}</strong>`;
+
+                let mesRegMostrar = item.mesRegistro ? item.mesRegistro : "No indicado";
+
+                let ventaHistoricaSucursal = 0;
+                if (mapaTop10Ventas[item.producto]) {
+                    let recordSuc = mapaTop10Ventas[item.producto].find(f => f.sucursal.toUpperCase() === item.sucursal.toUpperCase());
+                    if (recordSuc) {
+                        ventaHistoricaSucursal = recordSuc.cantidad;
+                    }
+                }
+
+                let cantFormateada = parseInt(item.cantidad).toLocaleString('es-HN');
+                let ventaFormateada = ventaHistoricaSucursal.toLocaleString('es-HN');
+
+                tr.innerHTML = `
+                    <td><span class="badge badge-sucursal">${item.sucursal}</span></td>
+                    <td>${productoHTML}</td>
+                    <td>${item.laboratorio}</td>
+                    <td style="font-weight: bold; text-align: center;">${cantFormateada}</td>
+                    <td><span class="badge badge-venta">${ventaFormateada}</span></td>
+                    <td><span class="badge" style="background-color: #f1f3f5; color: #495057;">${item.mes}</span></td>
+                    <td><span class="badge" style="background-color: #eef2f7; color: #0056b3;">${item.anio}</span></td>
+                    <td><span style="color: #dc3545; font-weight: bold;">${item.fecha}</span></td>
+                    <td><span class="badge" style="background-color: #f8f9fa; color: #6c757d; border: 1px solid #dee2e6;">👤 ${item.usuario}</span></td>
+                    <td><span class="badge" style="background-color: #e8f5e9; color: #1b5e20; border: 1px solid #c8e6c9;">📅 ${item.fechaRegistro}</span></td>
+                    <td><span class="badge" style="background-color: #e3f2fd; color: #0d47a1; border: 1px solid #bbdefb;">📋 ${mesRegMostrar}</span></td>
+                    ${celdaAcciones}
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function verTop10Ventas(nombreProducto) {
+            if (usuarioActual && usuarioActual.rol !== 'Admin') return;
+
+            document.getElementById('modal-producto-titulo').innerText = nombreProducto;
+            const subText = document.getElementById('modal-producto-sub');
+            const tbody = document.querySelector('#modal-top10-table tbody');
+            tbody.innerHTML = '';
+
+            if (mapaTop10Ventas[nombreProducto] && mapaTop10Ventas[nombreProducto].length > 0) {
+                subText.innerText = "Sucursales ordenadas por rotación comercial.";
+                let top10 = mapaTop10Ventas[nombreProducto].slice(0, 10);
+                top10.forEach((item, idx) => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td style="text-align: center; font-weight: bold;">#${idx + 1}</td>
+                        <td><span class="badge badge-sucursal">${item.sucursal}</span></td>
+                        <td style="text-align: right; font-weight: bold;">${item.cantidad.toLocaleString('es-HN')}</td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } else {
+                subText.innerText = "⚠️ No hay historial de venta masiva cargado.";
+                tbody.innerHTML = `<tr><td colspan="3" style="text-align:center; color:#999; font-style:italic; padding:20px;">Suba el archivo Ventas en el panel Admin.</td></tr>`;
+            }
+            document.getElementById('top10-modal').style.display = 'block';
+        }
+
+        function cerrarModal() { document.getElementById('top10-modal').style.display = 'none'; }
+
+        function eliminarRegistroVencido(id) {
+            if (usuarioActual && usuarioActual.rol !== 'Admin') return;
+            
+            if (confirm("¿Eliminar este producto?")) {
+                let listaVencidos = JSON.parse(localStorage.getItem('vencidos')) || [];
+                listaVencidos = listaVencidos.filter(item => item.id !== id);
+                localStorage.setItem('vencidos', JSON.stringify(listaVencidos));
+                actualizarTablaReporte();
+            }
+        }
+
+        function exportarAReporteExcelAvanzado() {
+            if (usuarioActual && usuarioActual.rol !== 'Admin') return;
+
+            let listaVencidos = JSON.parse(localStorage.getItem('vencidos')) || [];
+            const filtroSucursal = document.getElementById('filter-sucursal').value;
+            const filtroMesRegistro = document.getElementById('filter-mes-registro').value;
+
+            if (filtroSucursal !== "") {
+                listaVencidos = listaVencidos.filter(item => item.sucursal && item.sucursal.toUpperCase() === filtroSucursal.toUpperCase());
+            }
+            if (filtroMesRegistro !== "") {
+                listaVencidos = listaVencidos.filter(item => item.mesRegistro && item.mesRegistro === filtroMesRegistro);
+            }
+
+            if (listaVencidos.length === 0) {
+                alert("No hay registros en la tabla para exportar.");
+                return;
+            }
+
+            let xmlFile = `
+            <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+            <head>
+                <meta charset="UTF-8">
+                <style>
+                    table { border-collapse: collapse; font-family: 'Segoe UI', sans-serif; }
+                    th { background-color: #0056b3; color: #ffffff; font-weight: bold; text-align: center; border: 1px solid #dee2e6; height: 30px; }
+                    td { border: 1px solid #dee2e6; height: 22px; vertical-align: middle; }
+                    .fila-padre { background-color: #f2f4f7; font-weight: bold; }
+                    .top3 { background-color: #e2f0d9; italic: true; }
+                    .center { text-align: center; }
+                    .right { text-align: right; }
+                </style>
+            </head>
+            <body>
+                <table>
+                    <thead>
+                        <tr>
+                            <th style="width:100px;">Sucursal Origen</th>
+                            <th style="width:320px;">Producto / Medicamento</th>
+                            <th style="width:140px;">Proveedor / Viñeta</th>
+                            <th style="width:90px;">Cantidad Vencida</th>
+                            <th style="width:90px;">Mes Venc.</th>
+                            <th style="width:70px;">Año Venc.</th>
+                            <th style="width:110px;">Fecha Vencimiento</th>
+                            <th style="width:120px;">Registrado El</th>
+                            <th style="width:120px;">Mes Registro</th>
+                            <th style="width:300px;">Info Comercial / Destino Recomendado</th>
+                            <th style="width:130px;">Venta Histórica Destino</th>
+                        </tr>
+                    </thead>
+                    <tbody>`;
+
+            listaVencidos.forEach(item => {
+                let mesRegCell = item.mesRegistro ? item.mesRegistro : "No indicado";
+                
+                xmlFile += `
+                <tr class="fila-padre">
+                    <td class="center">${item.sucursal}</td>
+                    <td>${item.producto}</td>
+                    <td>${item.laboratorio}</td>
+                    <td class="center">${parseInt(item.cantidad)}</td>
+                    <td class="center">${item.mes}</td>
+                    <td class="center">${item.anio}</td>
+                    <td class="center">${item.fecha}</td>
+                    <td class="center">${item.fechaRegistro}</td>
+                    <td class="center">${mesRegCell}</td>
+                    <td style="color:#555; font-weight:normal; font-style:italic;"></td>
+                    <td></td>
+                </tr>`;
+
+                let sucursalesTop = mapaTop10Ventas[item.producto] ? mapaTop10Ventas[item.producto].slice(0, 10) : [];
+                if (sucursalesTop.length > 0) {
+                    sucursalesTop.forEach((farmacia, idx) => {
+                        let esTop3Clase = idx < 3 ? 'top3' : '';
+                        xmlFile += `
+                        <tr style="mso-outline-level:1; display:none;">
+                            <td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>
+                            <td class="${esTop3Clase}" style="color:#555; padding-left: 15px;">🏆 Top #${idx+1} Vendedora: Sucursal <strong>${farmacia.sucursal}</strong></td>
+                            <td class="${esTop3Clase} right" style="color:#333;">${parseInt(farmacia.cantidad)}</td>
+                        </tr>`;
+                    });
+                } else {
+                    xmlFile += `
+                    <tr style="mso-outline-level:1; display:none;">
+                        <td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>
+                        <td style="color:#999; font-style:italic; padding-left: 15px;">No hay historial de ventas masivas cargado.</td>
+                        <td></td>
+                    </tr>`;
+                }
+            });
+
+            xmlFile += `</tbody></table></body></html>`;
+
+            const blob = new Blob([xmlFile], { type: "application/vnd.ms-excel;charset=utf-8" });
+            const link = document.createElement("a");
+            link.href = URL.createObjectURL(blob);
+            link.download = "Plan_Rotacion_Comercial_Agrupado.xls";
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        function generarBackupSistema() {
+            if (usuarioActual && usuarioActual.rol !== 'Admin') return;
+            const estructura = { vencidos: JSON.parse(localStorage.getItem('vencidos')), usuarios: JSON.parse(localStorage.getItem('usuarios')), catalogo: listadoProductos, mapaTop10Ventas };
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(estructura, null, 2));
+            const a = document.createElement('a');
+            a.setAttribute("href", dataStr);
+            a.setAttribute("download", `Backup_Vencidos.json`);
+            a.click();
+        }
+
+        function crearUsuario(e) {
+            e.preventDefault();
+            const nuevoUser = document.getElementById('new-username').value.trim();
+            const nuevaPass = document.getElementById('new-password').value;
+            const nuevoRol = document.getElementById('new-role').value;
+            const usuarios = JSON.parse(localStorage.getItem('usuarios'));
+
+            if (usuarios.some(u => u.usuario.toLowerCase() === nuevoUser.toLowerCase())) {
+                return alert('El nombre de usuario ya se encuentra registrado.');
+            }
+            usuarios.push({ usuario: nuevoUser, contrasena: nuevaPass, rol: nuevoRol });
+            localStorage.setItem('usuarios', JSON.stringify(usuarios));
+            document.getElementById('user-form').reset();
+            actualizarTablaUsuarios();
+        }
+
+        function actualizarTablaUsuarios() {
+            const usuarios = JSON.parse(localStorage.getItem('usuarios')) || [];
+            const tbody = document.querySelector('#users-table tbody');
+            tbody.innerHTML = '';
+            
+            usuarios.forEach((u, index) => {
+                const tr = document.createElement('tr');
+                let claseBotonRol = u.rol === 'Admin' ? 'btn-role-admin' : 'btn-role-user';
+                
+                tr.innerHTML = `
+                    <td><strong>${u.usuario}</strong></td>
+                    <td style="text-align: center;">
+                        <button class="btn-role-toggle ${claseBotonRol}" onclick="toggleAdminRole(${index})">
+                            ${u.rol}
+                        </button>
+                    </td>
+                    <td style="text-align: right;">
+                        <button class="btn-action btn-password" onclick="cambiarClaveUsuario(${index})">🔑 Clave</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function toggleAdminRole(index) {
+            const usuarios = JSON.parse(localStorage.getItem('usuarios'));
+            const usuarioSeleccionado = usuarios[index];
+
+            if (usuarioActual && usuarioActual.usuario.toLowerCase() === usuarioSeleccionado.usuario.toLowerCase()) {
+                alert("⚠️ Por motivos de seguridad, no puedes revocar tus propios permisos de Administrador estando en sesión.");
+                return;
+            }
+
+            usuarioSeleccionado.rol = (usuarioSeleccionado.rol === 'Admin') ? 'User' : 'Admin';
+
+            localStorage.setItem('usuarios', JSON.stringify(usuarios));
+            actualizarTablaUsuarios();
+            actualizarTablaReporte();
+        }
+
+        function cambiarClaveUsuario(index) {
+            const usuarios = JSON.parse(localStorage.getItem('usuarios'));
+            const p = prompt(`Ingrese la nueva contraseña para "${usuarios[index].usuario}":`);
+            if (p && p.trim() !== "") {
+                usuarios[index].contrasena = p.trim();
+                localStorage.setItem('usuarios', JSON.stringify(usuarios));
+                alert("Contraseña actualizada con éxito.");
+            }
+        }
+    </script>
+</body>
+</html>
